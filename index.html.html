@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitrine — Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0b0b0b; --s1:#131313; --s2:#1c1c1c; --s3:#242424;
+  --border:#2e2e2e; --accent:#c8f135; --accent2:#7c3aed;
+  --text:#f2f2f2; --muted:#666; --muted2:#444;
+  --r:10px; --r2:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:52px;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;z-index:50;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-.5px;}
+.logo em{color:var(--accent);font-style:normal;}
+.tabs-top{display:flex;gap:2px;background:var(--bg);border-radius:8px;padding:3px;}
+.ttab{padding:5px 14px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;font-family:'DM Sans',sans-serif;}
+.ttab.on{background:var(--s2);color:var(--text);}
+.btn-link{background:var(--accent);color:#000;border:none;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:6px;transition:opacity .2s;}
+.btn-link:hover{opacity:.85;}
+
+/* MAIN */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR EDITOR */
+.sidebar{width:340px;min-width:340px;background:var(--s1);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+.sec-title{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:16px 16px 8px;}
+
+/* BLOCOS DO EDITOR */
+.block{border-bottom:1px solid var(--border);padding:14px 16px;}
+.block-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+.block-label{font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;}
+.block-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.chevron{font-size:10px;color:var(--muted);transition:transform .2s;}
+.block-body{margin-top:12px;display:flex;flex-direction:column;gap:10px;}
+.block-body.hidden{display:none;}
+
+/* INPUTS */
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px;}
+input[type=text],input[type=url],input[type=email],textarea,select{
+  width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;
+  padding:8px 10px;outline:none;transition:border .15s;resize:none;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--accent2);}
+textarea{height:72px;line-height:1.5;}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+
+/* TOGGLE */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;}
+.toggle-row span{font-size:12px;color:var(--muted);}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;inset:0;background:var(--border);border-radius:20px;cursor:pointer;transition:.2s;}
+.slider:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+input:checked+.slider{background:var(--accent);}
+input:checked+.slider:before{transform:translateX(16px);}
+
+/* COLOR PICKER */
+.color-row{display:flex;align-items:center;gap:8px;}
+.color-row input[type=color]{width:32px;height:32px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:transparent;padding:2px;}
+.color-row input[type=text]{flex:1;}
+
+/* BLOCOS DRAG (produtos) */
+.product-list{display:flex;flex-direction:column;gap:6px;}
+.product-item{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;align-items:center;gap:8px;cursor:grab;}
+.product-item:active{cursor:grabbing;opacity:.7;}
+.prod-icon{font-size:16px;}
+.prod-info{flex:1;min-width:0;}
+.prod-name{font-size:12px;font-weight:500;truncate:ellipsis;white-space:nowrap;overflow:hidden;}
+.prod-url{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prod-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 4px;}
+.prod-del:hover{color:#ef4444;}
+.btn-add{background:var(--s2);border:1px dashed var(--border);border-radius:8px;padding:8px;font-size:12px;color:var(--muted);cursor:pointer;width:100%;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.btn-add:hover{border-color:var(--accent);color:var(--accent);}
+
+/* LINK BOX */
+.link-box{background:var(--s2);border:1px solid var(--accent);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 16px;}
+.link-url{font-size:12px;color:var(--accent);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.btn-copy{background:var(--accent);color:#000;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+/* PREVIEW AREA */
+.preview-area{flex:1;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px;overflow-y:auto;gap:0;}
+.preview-area::-webkit-scrollbar{width:4px;}
+.preview-area::-webkit-scrollbar-thumb{background:var(--border);}
+
+.device-frame{width:375px;min-height:700px;border-radius:40px;border:2px solid var(--border);background:#000;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.6);position:relative;flex-shrink:0;}
+.device-notch{width:120px;height:28px;background:#000;border-radius:0 0 18px 18px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:10;}
+
+/* VITRINE INTERNA */
+.vitrine{width:100%;min-height:700px;padding:48px 20px 32px;display:flex;flex-direction:column;align-items:center;gap:0;overflow-y:auto;background:#0d0d0d;position:relative;}
+.vitrine::-webkit-scrollbar{display:none;}
+
+.v-avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #333;margin-bottom:12px;background:#222;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;}
+.v-name{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;text-align:center;margin-bottom:4px;}
+.v-bio{font-size:13px;color:#aaa;text-align:center;line-height:1.5;margin-bottom:20px;max-width:300px;}
+
+/* VIDEO */
+.v-video{width:100%;border-radius:14px;overflow:hidden;margin-bottom:16px;background:#111;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative;}
+.v-video-placeholder{display:flex;flex-direction:column;align-items:center;gap:8px;color:#444;}
+.v-video-placeholder svg{width:40px;height:40px;}
+.v-video iframe,.v-video video{width:100%;height:100%;border:none;}
+
+/* FORM */
+.v-form{width:100%;background:#111;border-radius:14px;padding:16px;margin-bottom:16px;border:1px solid #222;}
+.v-form-title{font-size:14px;font-weight:600;margin-bottom:10px;text-align:center;}
+.v-input{width:100%;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;padding:10px 12px;color:#f0f0f0;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:8px;}
+.v-btn-form{width:100%;padding:12px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .2s;}
+.v-btn-form:hover{opacity:.85;}
+
+/* PRODUTOS */
+.v-products{width:100%;display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.v-product{width:100%;padding:14px 16px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;text-decoration:none;font-family:'DM Sans',sans-serif;transition:all .2s;border:1px solid transparent;cursor:pointer;}
+.v-product:hover{transform:translateY(-1px);filter:brightness(1.1);}
+.v-prod-left{display:flex;align-items:center;gap:10px;}
+.v-prod-emoji{font-size:18px;}
+.v-prod-name{font-size:14px;font-weight:600;}
+.v-prod-price{font-size:12px;opacity:.7;margin-top:2px;}
+.v-arrow{font-size:16px;opacity:.6;}
+
+/* RODAPE */
+.v-footer{font-size:10px;color:#333;margin-top:24px;text-align:center;}
+
+/* ANALYTICS PANEL */
+.analytics-panel{display:none;flex:1;overflow-y:auto;padding:24px;gap:20px;flex-direction:column;}
+.analytics-panel.on{display:flex;}
+
+.a-header{display:flex;align-items:center;justify-content:space-between;}
+.a-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;}
+.a-period{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted);cursor:pointer;}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.metric-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:16px;}
+.metric-label{font-size:11px;color:var(--muted);margin-bottom:6px;}
+.metric-value{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;line-height:1;}
+.metric-delta{font-size:11px;margin-top:4px;}
+.delta-up{color:#22c55e;}
+.delta-dn{color:#ef4444;}
+
+.charts-row{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;}
+.chart-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:20px;}
+.chart-title{font-size:12px;font-weight:600;margin-bottom:16px;color:var(--muted);}
+.bar-chart{display:flex;flex-direction:column;gap:10px;}
+.bar-row{display:flex;align-items:center;gap:10px;}
+.bar-lbl{font-size:11px;color:var(--muted);width:80px;flex-shrink:0;text-align:right;}
+.bar-track{flex:1;height:8px;background:var(--s3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.bar-val{font-size:11px;font-weight:600;width:36px;text-align:right;flex-shrink:0;}
+
+.donut-wrap{display:flex;align-items:center;gap:20px;}
+.donut-legend{display:flex;flex-direction:column;gap:8px;flex:1;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:11px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+.products-table{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:20px;}
+.pt-title{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:14px;}
+.pt-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.pt-row:last-child{border-bottom:none;}
+.pt-rank{font-size:11px;color:var(--muted2);width:16px;text-align:center;}
+.pt-name{flex:1;font-size:13px;font-weight:500;}
+.pt-bar-wrap{width:100px;}
+.pt-bar-track{height:6px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.pt-bar-fill{height:100%;border-radius:3px;background:var(--accent);}
+.pt-clicks{font-size:12px;color:var(--muted);width:50px;text-align:right;}
+.pt-ctr{font-size:12px;font-weight:600;width:42px;text-align:right;color:var(--accent);}
+
+.origin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.origin-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:16px;display:flex;align-items:center;gap:12px;}
+.origin-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.origin-info{flex:1;}
+.origin-name{font-size:12px;font-weight:600;margin-bottom:2px;}
+.origin-pct{font-size:20px;font-weight:700;font-family:'Syne',sans-serif;line-height:1;}
+.origin-sub{font-size:10px;color:var(--muted);}
+
+.sparkline-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:20px;}
+.sparkline-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sparkline-title{font-size:12px;font-weight:600;color:var(--muted);}
+.sparkline-total{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;}
+
+/* MINI LINE CHART */
+.line-chart-wrap{position:relative;height:80px;}
+
+/* MODAL PRODUTO */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.on{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:24px;width:360px;display:flex;flex-direction:column;gap:14px;}
+.modal-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;}
+.btn-cancel{background:var(--s2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-save{background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+/* LINK MODAL */
+.link-modal{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:28px;width:400px;display:flex;flex-direction:column;gap:16px;}
+.link-modal-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;text-align:center;}
+.link-generated{background:var(--bg);border:1px solid var(--accent);border-radius:10px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.link-generated span{font-size:13px;color:var(--accent);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qr-placeholder{width:120px;height:120px;background:var(--s2);border-radius:10px;margin:0 auto;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;text-align:center;}
+.share-hint{font-size:12px;color:var(--muted);text-align:center;line-height:1.5;}
+.btn-instagram{background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px 20px;font-size:13px;font-weight:500;transition:transform .3s;z-index:300;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.v-name,.v-bio,.v-video,.v-form,.v-products{animation:fadeIn .3s ease both;}
+
+/* DEVICE HIDE ON ANALYTICS */
+.preview-col{display:flex;flex-direction:column;align-items:center;gap:12px;flex:1;overflow-y:auto;padding:24px;}
+.preview-label{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;}
+
+/* SCROLLBAR GLOBAL */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* RESPONSIVE HIDE */
+@media(max-width:900px){
+  .sidebar{width:300px;min-width:300px;}
+  .metrics-grid{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">vitri<em>ne</em></div>
+  <div class="tabs-top">
+    <button class="ttab on" onclick="switchTab('editor')">✏️ Editor</button>
+    <button class="ttab" onclick="switchTab('analytics')">📊 Analytics</button>
+  </div>
+  <button class="btn-link" onclick="openLinkModal()">
+    🔗 Gerar link do Instagram
+  </button>
+</div>
+
+<!-- MAIN WORKSPACE -->
+<div class="main">
+
+  <!-- SIDEBAR EDITOR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sec-title">Sua Vitrine</div>
+
+    <!-- PERFIL -->
+    <div class="block">
+      <div class="block-header" onclick="toggleBlock(this)">
+        <span class="block-label"><span class="block-icon" style="background:#1e1e2e">👤</span> Perfil</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="block-body">
+        <div><label>Nome / @</label>
+          <input type="text" id="cfg-name" value="@seunome" oninput="render()">
+        </div>
+        <div><label>Bio</label>
+          <textarea id="cfg-bio" oninput="render()">Infoprodutor | Ajudo você a vender mais com inteligência</textarea>
+        </div>
+        <div class="row2">
+          <div><label>Cor de fundo</label>
+            <div class="color-row">
+              <input type="color" id="cfg-bg" value="#0d0d0d" oninput="render()">
+              <input type="text" id="cfg-bg-txt" value="#0d0d0d" oninput="syncColor('cfg-bg','cfg-bg-txt')">
+            </div>
+          </div>
+          <div><label>Cor de destaque</label>
+            <div class="color-row">
+              <input type="color" id="cfg-accent" value="#c8f135" oninput="render()">
+              <input type="text" id="cfg-accent-txt" value="#c8f135" oninput="syncColor('cfg-accent','cfg-accent-txt')">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VÍDEO -->
+    <div class="block">
+      <div class="block-header" onclick="toggleBlock(this)">
+        <span class="block-label"><span class="block-icon" style="background:#1a1a2e">🎬</span> Vídeo</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="block-body">
+        <div class="toggle-row">
+          <span>Mostrar vídeo</span>
+          <label class="toggle"><input type="checkbox" id="cfg-video-on" checked onchange="render()"><span class="slider"></span></label>
+        </div>
+        <div><label>URL do YouTube ou Vimeo</label>
+          <input type="url" id="cfg-video-url" placeholder="https://youtube.com/watch?v=..." oninput="render()">
+        </div>
+        <div><label>Título acima do vídeo</label>
+          <input type="text" id="cfg-video-title" value="Assista antes de comprar 👇" oninput="render()">
+        </div>
+      </div>
+    </div>
+
+    <!-- FORMULÁRIO -->
+    <div class="block">
+      <div class="block-header" onclick="toggleBlock(this)">
+        <span class="block-label"><span class="block-icon" style="background:#1a2a1a">📋</span> Formulário</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="block-body">
+        <div class="toggle-row">
+          <span>Mostrar formulário</span>
+          <label class="toggle"><input type="checkbox" id="cfg-form-on" checked onchange="render()"><span class="slider"></span></label>
+        </div>
+        <div><label>Título do formulário</label>
+          <input type="text" id="cfg-form-title" value="🎁 Receba conteúdo exclusivo grátis" oninput="render()">
+        </div>
+        <div><label>Texto do botão</label>
+          <input type="text" id="cfg-form-btn" value="Quero receber!" oninput="render()">
+        </div>
+        <div><label>Redirecionar após cadastro (URL)</label>
+          <input type="url" id="cfg-form-redirect" placeholder="https://..." oninput="render()">
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUTOS/BOTÕES -->
+    <div class="block">
+      <div class="block-header" onclick="toggleBlock(this)">
+        <span class="block-label"><span class="block-icon" style="background:#2a1a1a">🛒</span> Produtos & Links</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="block-body">
+        <div class="product-list" id="product-list"></div>
+        <button class="btn-add" onclick="openAddProduct()">+ Adicionar produto ou link</button>
+      </div>
+    </div>
+
+    <!-- APARÊNCIA BOTÕES -->
+    <div class="block">
+      <div class="block-header" onclick="toggleBlock(this)">
+        <span class="block-label"><span class="block-icon" style="background:#2a2a1a">🎨</span> Estilo dos Botões</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="block-body">
+        <div><label>Estilo</label>
+          <select id="cfg-btn-style" onchange="render()">
+            <option value="filled">Sólido</option>
+            <option value="outline">Contorno</option>
+            <option value="soft">Suave</option>
+            <option value="pill">Pill (arredondado)</option>
+          </select>
+        </div>
+        <div><label>Cor dos botões de produto</label>
+          <div class="color-row">
+            <input type="color" id="cfg-prod-color" value="#1e1e1e" oninput="render()">
+            <input type="text" id="cfg-prod-color-txt" value="#1e1e1e" oninput="syncColor('cfg-prod-color','cfg-prod-color-txt')">
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span>Mostrar preço</span>
+          <label class="toggle"><input type="checkbox" id="cfg-show-price" checked onchange="render()"><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- RODAPÉ -->
+    <div class="block" style="border-bottom:none;">
+      <div class="block-header" onclick="toggleBlock(this)">
+        <span class="block-label"><span class="block-icon" style="background:#1a1a1a">⚙️</span> Configurações</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="block-body">
+        <div><label>Seu link personalizado</label>
+          <input type="text" id="cfg-slug" value="seuusuario" oninput="updateSlug()">
+        </div>
+        <div style="background:var(--s2);border-radius:8px;padding:10px;font-size:11px;color:var(--muted);">
+          🔗 vitrine.app/<span id="slug-preview">seuusuario</span>
+        </div>
+        <div class="toggle-row">
+          <span>Mostrar "Criado com Vitrine"</span>
+          <label class="toggle"><input type="checkbox" id="cfg-show-brand" checked onchange="render()"><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREVIEW AREA (editor) -->
+  <div class="preview-col" id="preview-col">
+    <div class="preview-label">Preview em tempo real</div>
+    <div class="device-frame">
+      <div class="device-notch"></div>
+      <div class="vitrine" id="vitrine-preview"></div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS PANEL -->
+  <div class="analytics-panel" id="analytics-panel">
+
+    <div class="a-header">
+      <div class="a-title">Analytics</div>
+      <select class="a-period">
+        <option>Últimos 7 dias</option>
+        <option>Últimos 30 dias</option>
+        <option>Este mês</option>
+      </select>
+    </div>
+
+    <!-- MÉTRICAS TOPO -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Visitantes únicos</div>
+        <div class="metric-value">1.284</div>
+        <div class="metric-delta delta-up">↑ 18% vs semana anterior</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total de cliques</div>
+        <div class="metric-value">347</div>
+        <div class="metric-delta delta-up">↑ 12% vs semana anterior</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">CTR geral</div>
+        <div class="metric-value">27%</div>
+        <div class="metric-delta delta-up">↑ 3.2pp vs semana anterior</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Cadastros no form</div>
+        <div class="metric-value">89</div>
+        <div class="metric-delta delta-up">↑ 24% vs semana anterior</div>
+      </div>
+    </div>
+
+    <!-- SPARKLINE + DISPOSITIVO -->
+    <div class="charts-row">
+      <div class="sparkline-card">
+        <div class="sparkline-header">
+          <span class="sparkline-title">Visitantes por dia</span>
+          <span class="sparkline-total">1.284</span>
+        </div>
+        <div class="line-chart-wrap">
+          <canvas id="sparkCanvas" height="80"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Dispositivo</div>
+        <div class="donut-wrap">
+          <canvas id="donutCanvas" width="100" height="100"></canvas>
+          <div class="donut-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#c8f135"></span>Mobile — 74%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#7c3aed"></span>Desktop — 21%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#444"></span>Tablet — 5%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORIGEM DO TRÁFEGO -->
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px;">ORIGEM DO TRÁFEGO</div>
+      <div class="origin-grid">
+        <div class="origin-card">
+          <div class="origin-icon" style="background:#1a1535">📸</div>
+          <div class="origin-info">
+            <div class="origin-name">Instagram</div>
+            <div class="origin-pct" style="color:#c8f135">62%</div>
+            <div class="origin-sub">796 visitas</div>
+          </div>
+        </div>
+        <div class="origin-card">
+          <div class="origin-icon" style="background:#0d2010">💬</div>
+          <div class="origin-info">
+            <div class="origin-name">WhatsApp</div>
+            <div class="origin-pct" style="color:#22c55e">21%</div>
+            <div class="origin-sub">270 visitas</div>
+          </div>
+        </div>
+        <div class="origin-card">
+          <div class="origin-icon" style="background:#1a1010">🔍</div>
+          <div class="origin-info">
+            <div class="origin-name">Google</div>
+            <div class="origin-pct" style="color:#f59e0b">10%</div>
+            <div class="origin-sub">128 visitas</div>
+          </div>
+        </div>
+        <div class="origin-card">
+          <div class="origin-icon" style="background:#1a1a1a">🔗</div>
+          <div class="origin-info">
+            <div class="origin-name">Outros</div>
+            <div class="origin-pct" style="color:#666">7%</div>
+            <div class="origin-sub">90 visitas</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUTOS MAIS CLICADOS -->
+    <div class="products-table">
+      <div class="pt-title">PRODUTOS MAIS CLICADOS</div>
+      <div id="pt-body"></div>
+    </div>
+
+    <!-- CTR POR BLOCO -->
+    <div class="chart-card">
+      <div class="chart-title">CTR POR BLOCO DA VITRINE</div>
+      <div class="bar-chart">
+        <div class="bar-row"><span class="bar-lbl">Botão 1</span><div class="bar-track"><div class="bar-fill" style="width:78%;background:#c8f135"></div></div><span class="bar-val" style="color:#c8f135">78%</span></div>
+        <div class="bar-row"><span class="bar-lbl">Formulário</span><div class="bar-track"><div class="bar-fill" style="width:61%;background:#7c3aed"></div></div><span class="bar-val" style="color:#7c3aed">61%</span></div>
+        <div class="bar-row"><span class="bar-lbl">Botão 2</span><div class="bar-track"><div class="bar-fill" style="width:44%;background:#c8f135"></div></div><span class="bar-val" style="color:#c8f135">44%</span></div>
+        <div class="bar-row"><span class="bar-lbl">Vídeo</span><div class="bar-track"><div class="bar-fill" style="width:38%;background:#f59e0b"></div></div><span class="bar-val" style="color:#f59e0b">38%</span></div>
+        <div class="bar-row"><span class="bar-lbl">Botão 3</span><div class="bar-track"><div class="bar-fill" style="width:22%;background:#c8f135"></div></div><span class="bar-val" style="color:#c8f135">22%</span></div>
+      </div>
+    </div>
+
+    <!-- RETENÇÃO -->
+    <div class="chart-card">
+      <div class="chart-title">TAXA DE SAÍDA POR SEÇÃO</div>
+      <div class="bar-chart">
+        <div class="bar-row"><span class="bar-lbl">Vídeo (2min)</span><div class="bar-track"><div class="bar-fill" style="width:80%;background:#ef4444"></div></div><span class="bar-val" style="color:#ef4444">80%</span></div>
+        <div class="bar-row"><span class="bar-lbl">Formulário</span><div class="bar-track"><div class="bar-fill" style="width:39%;background:#f59e0b"></div></div><span class="bar-val" style="color:#f59e0b">39%</span></div>
+        <div class="bar-row"><span class="bar-lbl">Produto 1</span><div class="bar-track"><div class="bar-fill" style="width:18%;background:#22c55e"></div></div><span class="bar-val" style="color:#22c55e">18%</span></div>
+      </div>
+      <div style="margin-top:14px;padding:10px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;font-size:11px;color:#ef4444;line-height:1.5;">
+        ⚠️ 80% dos visitantes saem no minuto 2 do vídeo. Tente um gancho mais forte nos primeiros 30 segundos.
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal-overlay" id="prod-modal">
+  <div class="modal">
+    <div class="modal-title">Adicionar produto / link</div>
+    <div><label>Emoji</label><input type="text" id="m-emoji" value="🚀" maxlength="2"></div>
+    <div><label>Nome</label><input type="text" id="m-name" placeholder="Ex: Curso de Vendas Online"></div>
+    <div><label>Preço (ex: R$97)</label><input type="text" id="m-price" placeholder="R$97"></div>
+    <div><label>Link de checkout (Kiwify, Hotmart...)</label><input type="url" id="m-url" placeholder="https://pay.kiwify.com.br/..."></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveProduct()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LINK MODAL -->
+<div class="modal-overlay" id="link-modal">
+  <div class="link-modal">
+    <div class="link-modal-title">🔗 Seu link está pronto!</div>
+    <div style="font-size:12px;color:var(--muted);text-align:center;">Copie e cole na bio do Instagram</div>
+    <div class="link-generated">
+      <span id="link-display">vitrine.app/seuusuario</span>
+      <button class="btn-copy" onclick="copyLink()">Copiar</button>
+    </div>
+    <div class="qr-placeholder" id="qr-area">
+      <span>QR Code<br>em breve</span>
+    </div>
+    <div class="share-hint">Cole esse link em <strong>Editar Perfil → Site</strong> no Instagram.<br>Seus seguidores vão cair direto na sua vitrine.</div>
+    <button class="btn-instagram" onclick="closeLink()">✓ Entendido — copiei o link</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Copiado!</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────
+let products = [
+  {emoji:'⚡',name:'Método Vendas 7D',price:'R$97',url:'#'},
+  {emoji:'📱',name:'Mentoria VIP',price:'R$497',url:'#'},
+];
+
+// ─── RENDER VITRINE ───────────────────────────────
+function render() {
+  const name    = v('cfg-name');
+  const bio     = v('cfg-bio');
+  const bg      = v('cfg-bg');
+  const accent  = document.getElementById('cfg-accent').value;
+  const videoOn = document.getElementById('cfg-video-on').checked;
+  const videoUrl= v('cfg-video-url');
+  const vidTitle= v('cfg-video-title');
+  const formOn  = document.getElementById('cfg-form-on').checked;
+  const formTitle=v('cfg-form-title');
+  const formBtn =v('cfg-form-btn');
+  const btnStyle= document.getElementById('cfg-btn-style').value;
+  const prodClr = document.getElementById('cfg-prod-color').value;
+  const showPrice=document.getElementById('cfg-show-price').checked;
+  const showBrand=document.getElementById('cfg-show-brand').checked;
+
+  // sync text fields
+  document.getElementById('cfg-bg-txt').value = bg;
+  document.getElementById('cfg-accent-txt').value = accent;
+  document.getElementById('cfg-prod-color-txt').value = prodClr;
+
+  // btn style
+  let btnRadius='10px', btnBorder=`1px solid ${accent}`, btnBg=prodClr, btnColor='#fff';
+  if(btnStyle==='outline'){btnBg='transparent';btnColor=accent;}
+  if(btnStyle==='soft'){btnBg=hexA(accent,.12);btnColor=accent;btnBorder=`1px solid ${hexA(accent,.2)}`;}
+  if(btnStyle==='pill'){btnRadius='50px';}
+
+  // video embed
+  let videoEmbed='';
+  if(videoOn){
+    const embedUrl = ytEmbed(videoUrl);
+    videoEmbed=`
+    <div style="width:100%;margin-bottom:16px;">
+      ${vidTitle?`<div style="font-size:13px;font-weight:600;text-align:center;margin-bottom:8px;color:#ddd">${vidTitle}</div>`:''}
+      <div style="width:100%;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#111;display:flex;align-items:center;justify-content:center;">
+        ${embedUrl
+          ? `<iframe src="${embedUrl}" style="width:100%;height:100%;border:none;" allow="autoplay;encrypted-media" allowfullscreen></iframe>`
+          : `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:#444">
+               <div style="font-size:36px">▶</div>
+               <div style="font-size:11px">Cole a URL do YouTube acima</div>
+             </div>`
+        }
+      </div>
+    </div>`;
+  }
+
+  // form
+  let formHtml='';
+  if(formOn){
+    formHtml=`
+    <div style="width:100%;background:${hexA(accent,.08)};border:1px solid ${hexA(accent,.2)};border-radius:14px;padding:16px;margin-bottom:16px;">
+      <div style="font-size:14px;font-weight:600;text-align:center;margin-bottom:12px;">${formTitle}</div>
+      <input class="v-input" type="text" placeholder="Seu nome">
+      <input class="v-input" type="email" placeholder="Seu melhor e-mail" style="margin-bottom:10px;">
+      <button class="v-btn-form" style="background:${accent};color:#000;">${formBtn}</button>
+    </div>`;
+  }
+
+  // products
+  let prodsHtml = products.map((p,i)=>`
+    <div class="v-product" style="background:${btnBg};border:${btnBorder};border-radius:${btnRadius};color:${btnColor};"
+      onclick="trackClick(${i})">
+      <div class="v-prod-left">
+        <span class="v-prod-emoji">${p.emoji}</span>
+        <div>
+          <div class="v-prod-name" style="color:${btnStyle==='filled'?'#fff':accent}">${p.name}</div>
+          ${showPrice&&p.price?`<div class="v-prod-price" style="color:${btnStyle==='filled'?'rgba(255,255,255,.6)':hexA(accent,.6)}">${p.price}</div>`:''}
+        </div>
+      </div>
+      <span class="v-arrow">→</span>
+    </div>`).join('');
+
+  const footer = showBrand ? `<div class="v-footer">criado com vitrine.app</div>` : '';
+
+  document.getElementById('vitrine-preview').innerHTML = `
+    <div class="v-avatar">👤</div>
+    <div class="v-name">${name}</div>
+    <div class="v-bio">${bio}</div>
+    ${videoEmbed}
+    ${formHtml}
+    <div class="v-products">${prodsHtml}</div>
+    ${footer}
+  `;
+  document.getElementById('vitrine-preview').style.background = bg;
+  renderProductTable();
+}
+
+// ─── HELPERS ─────────────────────────────────────
+function v(id){return document.getElementById(id).value;}
+function hexA(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function ytEmbed(url){
+  if(!url)return'';
+  let id='';
+  const m=url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+  if(m)id=m[1];
+  const vm=url.match(/vimeo\.com\/(\d+)/);
+  if(vm)return`https://player.vimeo.com/video/${vm[1]}`;
+  return id?`https://www.youtube.com/embed/${id}`:'';
+}
+function syncColor(colorId,textId){
+  const txt=document.getElementById(textId).value;
+  if(/^#[0-9a-fA-F]{6}$/.test(txt))document.getElementById(colorId).value=txt;
+  render();
+}
+function toggleBlock(header){
+  const body=header.nextElementSibling;
+  const chev=header.querySelector('.chevron');
+  body.classList.toggle('hidden');
+  chev.style.transform=body.classList.contains('hidden')?'rotate(-90deg)':'';
+}
+function switchTab(tab){
+  document.querySelectorAll('.ttab').forEach(t=>t.classList.remove('on'));
+  event.target.classList.add('on');
+  const isEditor=tab==='editor';
+  document.getElementById('sidebar').style.display=isEditor?'flex':'none';
+  document.getElementById('preview-col').style.display=isEditor?'flex':'none';
+  const ap=document.getElementById('analytics-panel');
+  ap.classList.toggle('on',!isEditor);
+  if(!isEditor){drawCharts();}
+}
+function updateSlug(){
+  const slug=v('cfg-slug').replace(/[^a-z0-9-]/gi,'').toLowerCase();
+  document.getElementById('cfg-slug').value=slug;
+  document.getElementById('slug-preview').textContent=slug||'seuusuario';
+}
+function trackClick(i){console.log('click produto',i);}
+
+// ─── PRODUTOS ────────────────────────────────────
+function renderProductList(){
+  document.getElementById('product-list').innerHTML=products.map((p,i)=>`
+    <div class="product-item" draggable="true">
+      <span class="prod-icon">${p.emoji}</span>
+      <div class="prod-info">
+        <div class="prod-name">${p.name} ${p.price?'• '+p.price:''}</div>
+        <div class="prod-url">${p.url}</div>
+      </div>
+      <button class="prod-del" onclick="delProduct(${i})">✕</button>
+    </div>`).join('');
+  render();
+}
+function openAddProduct(){document.getElementById('prod-modal').classList.add('on');}
+function closeModal(){document.getElementById('prod-modal').classList.remove('on');}
+function saveProduct(){
+  const name=v('m-name'),url=v('m-url');
+  if(!name)return;
+  products.push({emoji:v('m-emoji')||'🔗',name,price:v('m-price'),url});
+  renderProductList();
+  closeModal();
+  document.getElementById('m-name').value='';
+  document.getElementById('m-price').value='';
+  document.getElementById('m-url').value='';
+}
+function delProduct(i){products.splice(i,1);renderProductList();}
+
+// ─── LINK MODAL ───────────────────────────────────
+function openLinkModal(){
+  const slug=v('cfg-slug')||'seuusuario';
+  document.getElementById('link-display').textContent=`vitrine.app/${slug}`;
+  document.getElementById('link-modal').classList.add('on');
+}
+function closeLink(){document.getElementById('link-modal').classList.remove('on');}
+function copyLink(){
+  const txt=document.getElementById('link-display').textContent;
+  navigator.clipboard.writeText(txt).catch(()=>{});
+  showToast('✓ Link copiado!');
+  closeLink();
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ─── PRODUTO TABLE ───────────────────────────────
+function renderProductTable(){
+  const data=[...products].map((p,i)=>({...p,clicks:Math.floor(Math.random()*200+50)}))
+    .sort((a,b)=>b.clicks-a.clicks);
+  const max=data[0]?.clicks||1;
+  document.getElementById('pt-body').innerHTML=data.map((p,i)=>`
+    <div class="pt-row">
+      <span class="pt-rank">${i+1}</span>
+      <span class="pt-name">${p.emoji} ${p.name}</span>
+      <div class="pt-bar-wrap"><div class="pt-bar-track"><div class="pt-bar-fill" style="width:${Math.round(p.clicks/max*100)}%"></div></div></div>
+      <span class="pt-clicks">${p.clicks}</span>
+      <span class="pt-ctr">${Math.round(p.clicks/12)}%</span>
+    </div>`).join('');
+}
+
+// ─── CHARTS ──────────────────────────────────────
+function drawCharts(){
+  // Sparkline
+  const sc=document.getElementById('sparkCanvas');
+  sc.width=sc.parentElement.offsetWidth||500;
+  sc.height=80;
+  const ctx=sc.getContext('2d');
+  const data=[120,98,145,200,178,220,195,230,180,215,240,190,220,284];
+  const max=Math.max(...data),min=Math.min(...data);
+  const W=sc.width,H=sc.height,pad=10;
+  const pts=data.map((d,i)=>({
+    x:pad+i*(W-pad*2)/(data.length-1),
+    y:H-pad-(d-min)/(max-min)*(H-pad*2)
+  }));
+  ctx.clearRect(0,0,W,H);
+  // fill
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'rgba(200,241,53,.3)');
+  grad.addColorStop(1,'rgba(200,241,53,0)');
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x,pts[0].y);
+  pts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));
+  ctx.lineTo(pts[pts.length-1].x,H);
+  ctx.lineTo(pts[0].x,H);
+  ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+  // line
+  ctx.beginPath();ctx.strokeStyle='#c8f135';ctx.lineWidth=2;ctx.lineJoin='round';
+  pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.stroke();
+  // dot último
+  const last=pts[pts.length-1];
+  ctx.beginPath();ctx.arc(last.x,last.y,4,0,Math.PI*2);
+  ctx.fillStyle='#c8f135';ctx.fill();
+
+  // Donut
+  const dc=document.getElementById('donutCanvas');
+  const dctx=dc.getContext('2d');
+  const slices=[{v:.74,c:'#c8f135'},{v:.21,c:'#7c3aed'},{v:.05,c:'#444'}];
+  let start=-Math.PI/2;
+  dctx.clearRect(0,0,100,100);
+  slices.forEach(s=>{
+    const end=start+s.v*2*Math.PI;
+    dctx.beginPath();dctx.moveTo(50,50);
+    dctx.arc(50,50,46,start,end);
+    dctx.closePath();dctx.fillStyle=s.c;dctx.fill();
+    start=end;
+  });
+  // centro
+  dctx.beginPath();dctx.arc(50,50,28,0,Math.PI*2);
+  dctx.fillStyle='#131313';dctx.fill();
+  dctx.fillStyle='#f2f2f2';dctx.font='bold 13px DM Sans,sans-serif';
+  dctx.textAlign='center';dctx.textBaseline='middle';
+  dctx.fillText('74%',50,50);
+}
+
+// ─── INIT ─────────────────────────────────────────
+renderProductList();
+render();
+</script>
+</body>
+</html>
